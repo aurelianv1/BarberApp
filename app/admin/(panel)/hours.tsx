@@ -34,10 +34,8 @@ import {
 import { colors, font, space } from '@/ui/theme';
 
 const t = texts.admin.hours;
-/** Monday first, as Romanian calendars show it. Values are JS weekdays (0 = Sunday). */
 const WEEKDAYS = [1, 2, 3, 4, 5, 6, 0];
 
-/** "luni", "marți", ... for a JS weekday number. 2024-01-07 was a Sunday. */
 const weekdayName = (weekday: number) =>
   new Intl.DateTimeFormat('ro-RO', { weekday: 'long', timeZone: 'UTC' }).format(
     new Date(Date.UTC(2024, 0, 7 + weekday)),
@@ -236,7 +234,6 @@ function TimeOffSection({ staffId, timezone }: { staffId: string; timezone: stri
     try {
       const { from, to } = dayRange(first, lastDay, timezone);
       await addTimeOff(staffId, from, to, reason.trim());
-      // Existing bookings are not cancelled automatically: tell the barber about them.
       const affected = (await listBookings(from, to)).filter((b) => b.status === 'confirmed');
       if (affected.length > 0) setWarning(t.bookingsInRange(affected.length));
       setFirst('');
@@ -273,7 +270,6 @@ function TimeOffSection({ staffId, timezone }: { staffId: string; timezone: stri
         <Body muted>{t.timeOffEmpty}</Body>
       ) : null}
       {timeOff.data?.map((row) => {
-        // ends_at is the midnight after the last day off.
         const firstDay = localDateOf(row.starts_at, timezone);
         const lastDay = addDays(localDateOf(row.ends_at, timezone), -1);
         return (

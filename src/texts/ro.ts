@@ -1,12 +1,9 @@
 import type { AdminErrorCode } from '@/lib/admin';
 import type { ApiErrorCode } from '@/lib/api';
 
-/**
- * All user-facing strings live here (Romanian). Do not hardcode UI text in components.
- */
 export const texts = {
   common: {
-    appName: 'BarberApp', // shown before the API answers
+    appName: 'BarberApp',
     loading: 'Se încarcă…',
     retry: 'Încearcă din nou',
     back: 'Înapoi',
@@ -265,8 +262,6 @@ export const texts = {
   privacy: {
     link: 'Politica de confidențialitate',
     title: 'Politica de confidențialitate',
-    // TODO: fill in the operator's legal details (PLAN.md section 12) and have this text
-    // reviewed before launch. Everything below describes what the app actually does.
     sections: [
       {
         heading: 'Cine prelucrează datele',

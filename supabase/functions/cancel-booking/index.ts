@@ -8,7 +8,6 @@ import { pushTexts } from '../_shared/texts.ts';
 
 const Body = z.object({ token: Token });
 
-// POST /cancel-booking { token } -> cancels while the cancellation deadline has not passed.
 serve(
   { method: 'POST', rateLimit: { name: 'booking-token', max: 30, windowSeconds: 60 } },
   async ({ req, db }) => {
@@ -31,7 +30,6 @@ serve(
       throw new ApiError(409, 'not_cancellable', `Booking cannot be cancelled (${check.reason})`);
     }
 
-    // The status filter makes the update a no-op if the booking changed in the meantime.
     const updated = await db
       .from('bookings')
       .update({ status: 'cancelled' })

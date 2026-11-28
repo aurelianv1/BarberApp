@@ -52,7 +52,6 @@ export async function loadActiveService(db: SupabaseClient, serviceId: string): 
   return data as Service;
 }
 
-/** MVP: a single barber. Returns the first active staff member. */
 export async function loadDefaultStaffId(db: SupabaseClient): Promise<string> {
   const { data, error } = await db
     .from('staff')
@@ -75,7 +74,6 @@ function slotSettings(settings: Settings): SlotSettings {
   };
 }
 
-/** Loads everything the slot calculation needs for one local calendar day. */
 async function loadDayInput(
   db: SupabaseClient,
   settings: Settings,
@@ -84,7 +82,6 @@ async function loadDayInput(
   date: string,
   now: Date,
 ): Promise<SlotInput> {
-  // A generous window around the local day; the calculation itself does the exact filtering.
   const dayStart = zonedTimeToUtcMs(date, '00:00', settings.timezone);
   const from = new Date(dayStart - DAY_MS).toISOString();
   const to = new Date(dayStart + 2 * DAY_MS).toISOString();

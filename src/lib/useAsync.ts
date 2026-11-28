@@ -10,10 +10,6 @@ export type AsyncState<T> =
 export const toApiError = (error: unknown): ApiError =>
   error instanceof ApiError ? error : new ApiError('internal_error', 0);
 
-/**
- * Runs `load` on mount and whenever `key` changes. A result is only shown while it belongs to
- * the current request, so a slow response for a previous key can never overwrite a newer one.
- */
 export function useAsync<T>(
   load: () => Promise<T>,
   key: string,

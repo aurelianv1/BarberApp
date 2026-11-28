@@ -23,7 +23,6 @@ export function Screen({
 }: {
   children: ReactNode;
   footer?: ReactNode;
-  /** Admin screens use more of a desktop window. */
   wide?: boolean;
 }) {
   return (
@@ -232,7 +231,6 @@ export function Checkbox({
   );
 }
 
-/** Label/value line used in summaries. */
 export function Row({ label, value }: { label: string; value: string }) {
   return (
     <View style={styles.row}>
@@ -298,7 +296,6 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     borderRadius: radius.sm,
     paddingHorizontal: space.md,
-    // 16px keeps iOS Safari from zooming in when the field gets focus.
     fontSize: font.md,
     color: colors.text,
     backgroundColor: colors.surface,

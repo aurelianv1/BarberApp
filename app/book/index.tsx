@@ -38,15 +38,10 @@ import {
 import { colors, font, radius, space, TOUCH } from '@/ui/theme';
 
 const TOTAL_STEPS = 3;
-/** How many days ahead to look for the first day that still has free slots. */
 const FIRST_DAY_SEARCH = 14;
 
 type Params = { service?: string; date?: string; slot?: string; taken?: string };
 
-/**
- * Booking flow. The step is derived from the URL (?service=&date=&slot=), so the browser's
- * back button and the phone's back gesture move one step back instead of leaving the flow.
- */
 export default function BookScreen() {
   const params = useLocalSearchParams<Params>();
   const state = useAsync(api.getServices, 'services');
@@ -95,8 +90,6 @@ function StepHeader({ step, title }: { step: number; title: string }) {
   );
 }
 
-// --- Step 1: service -------------------------------------------------------
-
 function ServiceStep({ services }: { services: Service[] }) {
   const router = useRouter();
   return (
@@ -122,8 +115,6 @@ function ServiceStep({ services }: { services: Service[] }) {
   );
 }
 
-// --- Step 2: day and time --------------------------------------------------
-
 interface TimeStepProps {
   shop: ShopDetails;
   service: Service;
@@ -136,7 +127,6 @@ function TimeStep({ shop, service, date, slotTaken }: TimeStepProps) {
   const days = upcomingDays(shop.timezone, shop.max_advance_days + 1);
   const selected = date && days.includes(date) ? date : undefined;
 
-  // No day chosen yet: jump to the first day that still has free slots.
   const [searching, setSearching] = useState(!selected);
   useEffect(() => {
     if (selected) return;
@@ -151,7 +141,7 @@ function TimeStep({ shop, service, date, slotTaken }: TimeStepProps) {
             break;
           }
         } catch {
-          break; // The slot list below reports the error for the chosen day.
+          break;
         }
       }
       if (current) {
@@ -262,8 +252,6 @@ function SlotList({ shop, service, date }: { shop: ShopDetails; service: Service
   );
 }
 
-// --- Step 3: customer details ----------------------------------------------
-
 function DetailsStep({
   shop,
   service,
@@ -277,7 +265,7 @@ function DetailsStep({
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [consent, setConsent] = useState(false);
-  const [website, setWebsite] = useState(''); // honeypot, see below
+  const [website, setWebsite] = useState('');
   const [showErrors, setShowErrors] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -390,7 +378,6 @@ function DetailsStep({
 
       <Button label={texts.privacy.link} variant="link" onPress={() => router.push('/privacy')} />
 
-      {/* Honeypot: invisible to people and to screen readers; bots that fill it are rejected. */}
       <View style={styles.honeypot} aria-hidden>
         <TextInput
           value={website}

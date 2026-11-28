@@ -23,7 +23,6 @@ export default function AdminLoginScreen() {
       </Screen>
     );
   }
-  // Already signed in (and not in the middle of the admin check done by signIn).
   if (session === 'signed-in' && !busy) return <Redirect href="/admin" />;
 
   const submit = async () => {

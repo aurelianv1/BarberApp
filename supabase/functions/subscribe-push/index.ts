@@ -19,8 +19,6 @@ const Body = z.object({
   }),
 });
 
-// POST /subscribe-push { token, subscription } -> attaches a browser push subscription to the
-// customer's booking and sends the confirmation notification.
 serve(
   { method: 'POST', rateLimit: { name: 'booking-token', max: 30, windowSeconds: 60 } },
   async ({ req, db }) => {
@@ -59,7 +57,6 @@ serve(
     );
     if (saved.error) throw saved.error;
 
-    // Sent right away: it confirms to the customer that notifications really work.
     const result = known
       ? { sent: 0, failed: 0 }
       : await notifyBooking(

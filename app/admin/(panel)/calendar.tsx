@@ -13,7 +13,6 @@ import { Button, ErrorState, Loading, Screen, Title } from '@/ui/components';
 import { colors, font, radius, space } from '@/ui/theme';
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
-/** From this width up the week is shown as seven columns; below it, as a list of days. */
 const COLUMNS_FROM = 900;
 
 export default function WeekScreen() {

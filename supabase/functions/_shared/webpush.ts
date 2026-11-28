@@ -1,23 +1,12 @@
-/**
- * Web Push sender: message encryption (RFC 8291, aes128gcm) and VAPID authentication
- * (RFC 8292), built on the standard Web Crypto API only. No Deno, Supabase or npm
- * dependencies, so the same code runs in Edge Functions and under Vitest.
- */
-
 export interface PushSubscriptionKeys {
   endpoint: string;
-  /** Client public key, base64url (65 bytes, uncompressed P-256 point). */
   p256dh: string;
-  /** Client auth secret, base64url (16 bytes). */
   auth: string;
 }
 
 export interface VapidConfig {
-  /** base64url, 65 bytes. */
   publicKey: string;
-  /** base64url, 32 bytes. */
   privateKey: string;
-  /** "mailto:..." or an https URL identifying the sender. */
   subject: string;
 }
 
@@ -29,12 +18,10 @@ export interface PushRequest {
 
 export type PushResult =
   | { ok: true; status: number }
-  /** `gone` means the subscription no longer exists and should be deleted. */
   | { ok: false; status: number; gone: boolean; error: string };
 
 const encoder = new TextEncoder();
 const RECORD_SIZE = 4096;
-/** Largest plaintext that fits one record: size - 16 (GCM tag) - 1 (padding delimiter). */
 export const MAX_PAYLOAD_BYTES = RECORD_SIZE - 86 - 16 - 1;
 
 export function base64UrlEncode(bytes: Uint8Array): string {
@@ -76,7 +63,6 @@ async function hkdf(
   return new Uint8Array(bits);
 }
 
-/** Encrypts `payload` for one subscription. Returns the full aes128gcm request body. */
 export async function encryptPayload(
   payload: Uint8Array,
   subscription: Pick<PushSubscriptionKeys, 'p256dh' | 'auth'>,
@@ -95,7 +81,6 @@ export async function encryptPayload(
     false,
     [],
   );
-  // A fresh key pair per message, as the RFC requires.
   const serverKeys = (await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, [
     'deriveBits',
   ])) as CryptoKeyPair;
@@ -118,7 +103,6 @@ export async function encryptPayload(
     false,
     ['encrypt'],
   );
-  // 0x02 marks the last (here: only) record.
   const ciphertext = new Uint8Array(
     await crypto.subtle.encrypt(
       { name: 'AES-GCM', iv: nonce as BufferSource },
@@ -135,7 +119,6 @@ export async function encryptPayload(
   return concat(header, ciphertext);
 }
 
-/** Signed VAPID token (JWT, ES256) for the push service that owns `endpoint`. */
 export async function vapidAuthorization(
   endpoint: string,
   vapid: VapidConfig,
@@ -224,10 +207,6 @@ export async function sendPush(
   }
 }
 
-/**
- * Push endpoints come from the browser, so the server would otherwise POST to any URL a
- * visitor supplies. Only the real push services are accepted.
- */
 const PUSH_SERVICE_HOSTS = [
   'fcm.googleapis.com',
   'updates.push.services.mozilla.com',
@@ -243,14 +222,13 @@ export function isAllowedPushEndpoint(endpoint: string, extraHosts: string[] = [
   } catch {
     return false;
   }
-  if (extraHosts.includes(url.host)) return true; // test endpoints only, set via env
+  if (extraHosts.includes(url.host)) return true;
   if (url.protocol !== 'https:' || url.username || url.password) return false;
   return PUSH_SERVICE_HOSTS.some((host) =>
     host.startsWith('.') ? url.hostname.endsWith(host) : url.hostname === host,
   );
 }
 
-/** New VAPID key pair, both base64url. */
 export async function generateVapidKeys(): Promise<{ publicKey: string; privateKey: string }> {
   const keys = (await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, [
     'sign',

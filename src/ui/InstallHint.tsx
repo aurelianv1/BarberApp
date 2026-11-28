@@ -7,7 +7,6 @@ import { Body, Button, Card, Heading } from './components';
 
 const DISMISSED_KEY = 'barberapp.install-hint.dismissed';
 
-/** Chrome's install prompt event (not in the standard DOM typings). */
 interface InstallPromptEvent extends Event {
   prompt(): Promise<void>;
 }
@@ -23,7 +22,6 @@ function isIosSafari(): boolean {
   const ua = navigator.userAgent;
   const ios =
     /iPad|iPhone|iPod/.test(ua) || (ua.includes('Macintosh') && navigator.maxTouchPoints > 1);
-  // Other iOS browsers cannot add to the Home Screen the same way.
   return ios && !/CriOS|FxiOS|EdgiOS/.test(ua);
 }
 
@@ -35,10 +33,6 @@ function wasDismissed(): boolean {
   }
 }
 
-/**
- * Invites the visitor to install the app: instructions on iPhone (Safari has no install
- * prompt), a button on Android/Chrome. Hidden once installed or dismissed.
- */
 export function InstallHint() {
   const [mode, setMode] = useState<'hidden' | 'ios' | 'prompt'>('hidden');
   const [promptEvent, setPromptEvent] = useState<InstallPromptEvent | null>(null);
@@ -47,7 +41,7 @@ export function InstallHint() {
     if (isStandalone() || wasDismissed()) return;
 
     const onPrompt = (event: Event) => {
-      event.preventDefault(); // keep the event so the button can trigger it later
+      event.preventDefault();
       setPromptEvent(event as InstallPromptEvent);
       setMode('prompt');
     };
@@ -71,7 +65,6 @@ export function InstallHint() {
     try {
       localStorage.setItem(DISMISSED_KEY, '1');
     } catch {
-      // Storage blocked: the hint simply shows again next time.
     }
     setMode('hidden');
   };

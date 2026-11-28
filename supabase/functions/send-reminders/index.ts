@@ -10,7 +10,6 @@ interface DueReminder {
   cancel_token: string;
 }
 
-/** Compares without leaking, through timing, how many leading characters matched. */
 function sameSecret(a: string, b: string): boolean {
   const encoder = new TextEncoder();
   const left = encoder.encode(a);
@@ -22,8 +21,6 @@ function sameSecret(a: string, b: string): boolean {
   return diff === 0;
 }
 
-// POST /send-reminders, called by pg_cron every 10 minutes with the x-cron-secret header.
-// Idempotent: the database hands each due booking to exactly one run.
 serve(
   { method: 'POST', rateLimit: { name: 'cron', max: 30, windowSeconds: 60 } },
   async ({ req, db }) => {
@@ -54,7 +51,6 @@ serve(
         sent += result.sent;
         failed += result.failed;
       } catch (error) {
-        // One broken booking must not stop the others.
         console.error(`Reminder failed for booking ${reminder.booking_id}`, error);
         failed += 1;
       }

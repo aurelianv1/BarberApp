@@ -1,4 +1,3 @@
-/** Data access for the admin panel. Every call goes through RLS as the signed-in admin. */
 import { newCancelToken, type BookingStatus } from './adminRules';
 import { supabase } from './supabase';
 
@@ -14,10 +13,9 @@ export class AdminError extends Error {
 export const toAdminError = (error: unknown): AdminError =>
   error instanceof AdminError ? error : new AdminError('unknown');
 
-/** Maps a database error to something the UI can explain. */
 function fail(error: { code?: string; message?: string }): never {
-  if (error.code === '23P01') throw new AdminError('slot_taken'); // exclusion violation
-  if (error.code === '23503') throw new AdminError('in_use'); // foreign key
+  if (error.code === '23P01') throw new AdminError('slot_taken');
+  if (error.code === '23503') throw new AdminError('in_use');
   if (error.code === 'PGRST116') throw new AdminError('not_found');
   if (/fetch|network/i.test(error.message ?? '')) throw new AdminError('network');
   throw new AdminError('unknown');
@@ -77,15 +75,11 @@ export interface Booking {
 const BOOKING_COLUMNS =
   'id, starts_at, ends_at, status, customer_name, customer_phone, notes, source, cancel_token, created_at, anonymized_at, services (name, duration_min, price_ron)';
 
-// --- Session ---------------------------------------------------------------
-
 export async function signIn(email: string, password: string): Promise<void> {
   const { error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) {
     throw new AdminError(error.status === 400 ? 'bad_credentials' : 'network');
   }
-  // A valid account that is not in `admins` sees no data at all; say so instead of showing
-  // an empty panel.
   if (!(await isAdmin())) {
     await supabase.auth.signOut();
     throw new AdminError('not_admin');
@@ -99,8 +93,6 @@ export async function isAdmin(): Promise<boolean> {
 }
 
 export const signOut = () => supabase.auth.signOut();
-
-// --- Settings --------------------------------------------------------------
 
 export async function getSettings(): Promise<Settings> {
   const { data, error } = await supabase
@@ -130,8 +122,6 @@ export async function getStaffId(): Promise<string> {
   return data.id as string;
 }
 
-// --- Services --------------------------------------------------------------
-
 export async function listServices(): Promise<Service[]> {
   const { data, error } = await supabase
     .from('services')
@@ -149,8 +139,6 @@ export async function saveService(service: Omit<Service, 'id'> & { id?: string }
     : await supabase.from('services').insert(values);
   if (error) fail(error);
 }
-
-// --- Working hours and time off --------------------------------------------
 
 export async function listWorkingHours(staffId: string): Promise<WorkingHours[]> {
   const { data, error } = await supabase
@@ -180,7 +168,6 @@ export async function deleteWorkingHours(id: string): Promise<void> {
   if (error) fail(error);
 }
 
-/** Time off that has not ended yet. */
 export async function listTimeOff(staffId: string): Promise<TimeOff[]> {
   const { data, error } = await supabase
     .from('time_off')
@@ -209,7 +196,6 @@ export async function deleteTimeOff(id: string): Promise<void> {
   if (error) fail(error);
 }
 
-/** Time off overlapping [from, to), for slot calculation. */
 export async function listTimeOffBetween(staffId: string, from: string, to: string) {
   const { data, error } = await supabase
     .from('time_off')
@@ -221,9 +207,6 @@ export async function listTimeOffBetween(staffId: string, from: string, to: stri
   return data as { starts_at: string; ends_at: string }[];
 }
 
-// --- Bookings --------------------------------------------------------------
-
-/** Bookings starting in [from, to), earliest first. */
 export async function listBookings(from: string, to: string): Promise<Booking[]> {
   const { data, error } = await supabase
     .from('bookings')
@@ -287,17 +270,11 @@ export async function createBooking(input: {
   return data.id as string;
 }
 
-/**
- * GDPR erasure: removes the customer's name, phone and notes from every booking made with the
- * same phone number and cancels their upcoming ones. Returns how many bookings were changed.
- */
 export async function deleteCustomer(bookingId: string): Promise<number> {
   const { data, error } = await supabase.rpc('delete_customer', { p_booking_id: bookingId });
   if (error) fail(error);
   return data as number;
 }
-
-// --- Push for the barber's device -------------------------------------------
 
 export async function saveAdminPushSubscription(subscription: {
   endpoint: string;

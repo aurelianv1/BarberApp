@@ -1,7 +1,6 @@
 import { loadSettings } from '../_shared/availability.ts';
 import { serve } from '../_shared/http.ts';
 
-// GET /get-services -> active services plus the public shop details.
 serve(
   { method: 'GET', rateLimit: { name: 'read', max: 120, windowSeconds: 60 } },
   async ({ db }) => {

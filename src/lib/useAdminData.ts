@@ -8,10 +8,6 @@ export type AdminData<T> =
   | { status: 'ready'; data: T; error?: undefined }
   | { status: 'error'; data?: undefined; error: AdminError };
 
-/**
- * Loads admin data for `key`, reloads it when the screen regains focus (another screen may
- * have changed it) and on demand. While reloading, the previous data stays on screen.
- */
 export function useAdminData<T>(
   load: () => Promise<T>,
   key: string,
@@ -44,7 +40,6 @@ export function useAdminData<T>(
   return { ...state, reload, refreshing: settled?.key === key && settled.version !== version };
 }
 
-/** Settings and the (single) staff member: needed by almost every admin screen. */
 export function useShop() {
   return useAdminData<{ settings: Settings; staffId: string }>(async () => {
     const [settings, staffId] = await Promise.all([getSettings(), getStaffId()]);

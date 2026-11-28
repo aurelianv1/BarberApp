@@ -64,7 +64,6 @@ export default function AdminBookingScreen() {
 
   return (
     <Details
-      // Remount when the stored notes change, so the field shows what was saved.
       key={`${booking.data.id}:${booking.data.notes ?? ''}`}
       booking={booking.data}
       timezone={shop.data.settings.timezone}

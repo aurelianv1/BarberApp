@@ -31,7 +31,6 @@ export async function loadBookingByToken(db: SupabaseClient, token: string): Pro
   return data as unknown as BookingRow;
 }
 
-/** What the customer may see about their own booking. No internal ids, no other customers. */
 export function publicBooking(row: BookingRow, settings: Settings, now: Date) {
   const check = canCancel(
     { status: row.status, startsAt: row.starts_at },

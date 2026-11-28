@@ -1,6 +1,5 @@
 import crypto from 'node:crypto';
 
-// Independent implementation of RFC 8188/8291, used here only to decrypt what we produce.
 // @ts-expect-error the package ships no types
 import ece from 'http_ece';
 import { describe, expect, it } from 'vitest';
@@ -16,7 +15,6 @@ import {
   vapidAuthorization,
 } from './webpush.ts';
 
-/** A browser-side subscription: key pair plus auth secret. */
 function fakeSubscription() {
   const ecdh = crypto.createECDH('prime256v1');
   ecdh.generateKeys();
@@ -59,8 +57,8 @@ describe('encryptPayload', () => {
 
     expect(view.getUint32(16)).toBe(4096);
     expect(body[20]).toBe(65);
-    expect(body[21]).toBe(4); // uncompressed point
-    expect(body.length).toBe(86 + 1 + 1 + 16); // header + byte + delimiter + GCM tag
+    expect(body[21]).toBe(4);
+    expect(body.length).toBe(86 + 1 + 1 + 16);
   });
 
   it('uses a fresh salt and sender key for every message', async () => {
@@ -167,7 +165,7 @@ describe('isAllowedPushEndpoint', () => {
   });
 
   it.each([
-    'http://fcm.googleapis.com/fcm/send/abc', // not https
+    'http://fcm.googleapis.com/fcm/send/abc',
     'https://127.0.0.1/admin',
     'https://169.254.169.254/latest/meta-data',
     'https://evil.example/fcm.googleapis.com',

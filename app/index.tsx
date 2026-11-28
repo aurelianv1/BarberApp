@@ -16,7 +16,6 @@ export default function HomeScreen() {
   const router = useRouter();
   const state = useAsync(api.getServices, 'services');
 
-  // Bookings made from this browser; re-read whenever the screen comes back into view.
   const [saved, setSaved] = useState<SavedBooking[]>([]);
   useFocusEffect(useCallback(() => setSaved(listSavedBookings()), []));
 

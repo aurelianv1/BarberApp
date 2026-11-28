@@ -27,7 +27,6 @@ const t = texts.admin.services;
 
 export default function ServicesScreen() {
   const services = useAdminData(listServices, 'services');
-  /** Service being edited; 'new' for the add form. */
   const [editing, setEditing] = useState<Service | 'new' | null>(null);
 
   return (

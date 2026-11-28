@@ -3,10 +3,6 @@ import { readFileSync } from 'node:fs';
 import pg from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
-/**
- * End-to-end tests for the public booking API (Edge Functions).
- * Needs the local stack: `npx supabase start`, then `npm run test:db`.
- */
 const API = process.env.FUNCTIONS_URL ?? 'http://127.0.0.1:54321/functions/v1';
 const DATABASE_URL =
   process.env.DATABASE_URL ?? 'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
@@ -64,7 +60,6 @@ beforeAll(async () => {
   expect(services.status).toBe(200);
   serviceId = services.body.services.find((s: { name: string }) => s.name === 'Tuns').id;
 
-  // First day, starting the day after tomorrow, that has free slots (skips Sunday).
   for (let offset = 2; offset < 9; offset++) {
     const candidate = new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10);
     if ((await slotsFor(candidate)).length >= 6) {
@@ -112,13 +107,11 @@ describe('full booking scenario', () => {
     });
     expect(new Date(created.body.booking.starts_at).toISOString()).toBe(slot);
 
-    // The slot and the ones overlapping it are gone; a back-to-back one remains.
     const during = await slotsFor();
     expect(during).not.toContain(slot);
-    expect(during).not.toContain(before[1]); // starts 15 min earlier, would overlap
-    expect(during).toContain(before[0]); // ends exactly when the booking starts
+    expect(during).not.toContain(before[1]);
+    expect(during).toContain(before[0]);
 
-    // Booking the same time again is refused with a clear code.
     const again = await book(slot, { customer_phone: '0799000002' });
     expect(again.status).toBe(409);
     expect(again.body.error.code).toBe('slot_taken');
@@ -131,7 +124,6 @@ describe('full booking scenario', () => {
       can_cancel: true,
       service: { name: 'Tuns', duration_min: 30 },
     });
-    // No phone number, internal ids or token in the public view.
     expect(JSON.stringify(fetched.body)).not.toMatch(/0799|"id"|cancel_token|customer_phone/);
     expect(fetched.body.booking.starts_at).toBe(slot);
 
@@ -220,7 +212,6 @@ describe('create-booking validation', () => {
 
   it('allows at most 3 active bookings per phone', async () => {
     const slots = await slotsFor();
-    // Slots 30 minutes apart do not overlap for a 30-minute service.
     const picks = [slots[0]!, slots[2]!, slots[4]!];
     for (const slot of picks) expect((await book(slot)).status).toBe(200);
 
@@ -273,7 +264,6 @@ describe('get-booking and cancel-booking', () => {
   it('refuses to cancel after the deadline', async () => {
     const created = await book((await slotsFor())[0]!);
     const token = created.body.cancel_token;
-    // Move the booking to start in 30 minutes: inside the 120-minute cancellation deadline.
     await db.query(
       `update public.bookings
        set starts_at = now() + interval '30 minutes', ends_at = now() + interval '60 minutes'
@@ -299,7 +289,6 @@ describe('get-booking and cancel-booking', () => {
 });
 
 describe('direct table access with the public key', () => {
-  // The key that ships in the web app. Customers must get nothing from the tables with it.
   const REST = (process.env.FUNCTIONS_URL ?? 'http://127.0.0.1:54321/functions/v1').replace(
     '/functions/v1',
     '/rest/v1',

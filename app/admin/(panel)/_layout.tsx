@@ -26,7 +26,6 @@ const TABS: { href: Href; label: string; match: (path: string) => boolean }[] = 
   },
 ];
 
-/** Everything under /admin except the login page: requires a signed-in admin. */
 export default function AdminPanelLayout() {
   const session = useSession();
   const pathname = usePathname();

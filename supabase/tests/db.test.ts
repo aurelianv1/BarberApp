@@ -3,10 +3,6 @@ import { randomBytes } from 'node:crypto';
 import pg from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
-/**
- * Database guarantees, run against the local Supabase Postgres.
- * Start it with `npx supabase db start`, then `npm run test:db`.
- */
 const DATABASE_URL =
   process.env.DATABASE_URL ?? 'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
 
@@ -20,7 +16,6 @@ let serviceId: string;
 
 const token = () => randomBytes(24).toString('hex');
 
-// Far in the future so test rows never collide with seed or manual data.
 const T = (time: string) => `2099-06-01T${time}:00Z`;
 
 const INSERT = `
@@ -58,12 +53,10 @@ afterAll(async () => {
 
 describe('bookings_no_overlap', () => {
   it('lets only one of two concurrent inserts for the same interval succeed', async () => {
-    // Both transactions insert the same slot before either commits.
     await a.query('begin');
     await b.query('begin');
     await insert(a, '10:00', '10:30');
 
-    // B has to wait for A's transaction, then fails once A commits.
     const second = insert(b, '10:00', '10:30').then(
       () => 'inserted',
       (error: pg.DatabaseError) => error,
@@ -102,7 +95,6 @@ describe('bookings_no_overlap', () => {
 
       expect(ok).toHaveLength(1);
       expect(failed).toHaveLength(7);
-      // Losers must fail fast with the constraint error, not after a deadlock timeout.
       expect(Date.now() - startedAt).toBeLessThan(900);
       for (const failure of failed) {
         expect((failure.reason as pg.DatabaseError).code).toBe(EXCLUSION_VIOLATION);
@@ -269,7 +261,6 @@ describe('GDPR', () => {
       )
     ).rows[0];
 
-  // Anonymized rows lose the 'db-test' note, so they are removed here by id.
   const created: string[] = [];
   const track = <T extends { id: string }>(row: T) => (created.push(row.id), row);
   afterAll(async () => {
@@ -297,7 +288,6 @@ describe('GDPR', () => {
       anonymized: false,
     });
 
-    // Running again does nothing more.
     expect((await a.query('select public.anonymize_old_bookings() as n')).rows[0].n).toBe(0);
   });
 

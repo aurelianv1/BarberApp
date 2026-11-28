@@ -14,7 +14,6 @@ import { colors, font, radius, space } from '@/ui/theme';
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
-/** Agenda for one day. */
 export default function AgendaScreen() {
   const shop = useShop();
 

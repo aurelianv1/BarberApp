@@ -1,7 +1,3 @@
-// Creates (or promotes) the admin account. Public sign-up is disabled, so this is the only
-// way to get an admin. Usage:
-//   SUPABASE_URL=... SUPABASE_SERVICE_ROLE_KEY=... npm run admin:create -- email@example.com 'password'
-// The service_role key is read from the environment and never stored.
 import { createClient } from '@supabase/supabase-js';
 
 const [email, password] = process.argv.slice(2);
@@ -20,7 +16,6 @@ const db = createClient(url, key, { auth: { persistSession: false, autoRefreshTo
 let userId;
 const created = await db.auth.admin.createUser({ email, password, email_confirm: true });
 if (created.error) {
-  // Already registered: look the user up and just make sure they are an admin.
   const list = await db.auth.admin.listUsers({ perPage: 1000 });
   userId = list.data?.users.find((user) => user.email === email)?.id;
   if (!userId) {

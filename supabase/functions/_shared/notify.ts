@@ -14,7 +14,6 @@ export interface SendSummary {
   failed: number;
 }
 
-/** VAPID keys from the function secrets; null (push disabled) when they are not configured. */
 export function vapidConfig(): VapidConfig | null {
   const publicKey = Deno.env.get('VAPID_PUBLIC_KEY');
   const privateKey = Deno.env.get('VAPID_PRIVATE_KEY');
@@ -23,7 +22,6 @@ export function vapidConfig(): VapidConfig | null {
   return { publicKey, privateKey, subject };
 }
 
-/** Hosts accepted in addition to the real push services. Used by local tests only. */
 export function extraPushHosts(): string[] {
   return (Deno.env.get('PUSH_EXTRA_HOSTS') ?? '')
     .split(',')
@@ -44,7 +42,6 @@ async function sendTo(
 
   const results = await Promise.all(
     subscriptions.map(async (subscription) => {
-      // Rows can also be written by an admin session, so the endpoint is re-checked here.
       if (!isAllowedPushEndpoint(subscription.endpoint, extraPushHosts())) {
         console.warn('Push skipped: endpoint is not a known push service');
         return false;
@@ -52,7 +49,6 @@ async function sendTo(
       const result = await sendPush(subscription, message, vapid);
       if (!result.ok) {
         console.warn(`Push failed (${result.status}): ${result.error}`);
-        // The browser dropped the subscription: stop sending to it.
         if (result.gone) await db.from('push_subscriptions').delete().eq('id', subscription.id);
       }
       return result.ok;
@@ -84,10 +80,6 @@ export async function notifyAdmins(db: SupabaseClient, message: PushMessage): Pr
   return sendTo(db, data as SubscriptionRow[], message);
 }
 
-/**
- * Runs a notification without delaying or failing the HTTP response: the customer's booking
- * must succeed even when a push service is slow or down.
- */
 export function inBackground(task: Promise<unknown>): void {
   const guarded = task.catch((error) => console.error('Background notification failed', error));
   const runtime = (globalThis as { EdgeRuntime?: { waitUntil(promise: Promise<unknown>): void } })

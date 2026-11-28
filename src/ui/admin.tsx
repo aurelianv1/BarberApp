@@ -1,4 +1,3 @@
-/** UI pieces used only by the admin panel. */
 import { useEffect, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -8,10 +7,6 @@ import { texts } from '@/texts/ro';
 import { Button } from './components';
 import { colors, font, radius, space, TOUCH } from './theme';
 
-/**
- * Native date / time picker. The app targets the web only, so the browser's own control is
- * used: it gives phones their familiar wheel or calendar picker.
- */
 export function PickerField({
   label,
   type,
@@ -54,7 +49,6 @@ export function PickerField({
   );
 }
 
-/** A destructive action that needs a second tap within a few seconds. */
 export function ConfirmButton({
   label,
   confirmLabel = texts.admin.removeConfirm,
@@ -105,7 +99,6 @@ export function StatusBadge({ status }: { status: BookingStatus }) {
   );
 }
 
-/** One selectable chip in a row of options. */
 export function Chip({
   label,
   selected,
@@ -134,7 +127,6 @@ export function Chips({ children }: { children: ReactNode }) {
   return <View style={styles.chips}>{children}</View>;
 }
 
-/** Title on the left, actions on the right; wraps on narrow screens. */
 export function Toolbar({ children }: { children: ReactNode }) {
   return <View style={styles.toolbar}>{children}</View>;
 }

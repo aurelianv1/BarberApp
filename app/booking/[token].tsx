@@ -29,13 +29,11 @@ export default function BookingScreen() {
   const router = useRouter();
   const state = useAsync(() => api.getBooking(token), token);
 
-  // Set after a successful cancel so the page shows the new state without another request.
   const [updated, setUpdated] = useState<BookingView | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [cancelling, setCancelling] = useState(false);
   const [cancelError, setCancelError] = useState<string | null>(null);
 
-  // Keep this browser's list of bookings in step with what the server says.
   const view = updated ?? state.data;
   const missing = state.error?.code === 'not_found' || state.error?.code === 'invalid_input';
   const viewStatus = view?.booking.status;
@@ -84,7 +82,6 @@ export default function BookingScreen() {
       const { code } = toApiError(error);
       setCancelError(errorText(code));
       setConfirming(false);
-      // The booking changed on the server (e.g. deadline passed): show its real state.
       if (code === 'cancel_too_late' || code === 'not_cancellable') state.reload();
     } finally {
       setCancelling(false);
@@ -190,13 +187,11 @@ export default function BookingScreen() {
   );
 }
 
-/** Ways to remember the booking: calendar event and push notifications. */
 function Reminders({ token, view }: { token: string; view: BookingView }) {
   const { booking, shop } = view;
   const [push, setPush] = useState<'idle' | 'working' | 'active' | 'declined' | 'error'>('idle');
   const support = pushSupport();
 
-  // This browser already allows notifications: attach it to this booking without asking.
   useEffect(() => {
     let current = true;
     (async () => {

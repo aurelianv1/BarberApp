@@ -18,7 +18,6 @@ const NOW = new Date('2026-11-16T19:00:00Z');
 
 describe('buildIcs', () => {
   const ics = buildIcs(event, NOW);
-  // Unfold before inspecting individual properties.
   const lines = ics.replace(/\r\n /g, '').split('\r\n');
 
   it('is a valid single-event calendar with CRLF line endings', () => {

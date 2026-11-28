@@ -1,8 +1,3 @@
--- GDPR: customer data is removed automatically after the retention period, and the barber
--- can remove a customer on request.
-
--- Replaces personal data on a set of bookings. The rows themselves stay, so the agenda and
--- any future statistics remain consistent; the link token is replaced so old links stop working.
 create function public.anonymize_bookings(p_ids uuid[])
 returns integer
 language plpgsql
@@ -20,7 +15,6 @@ begin
       notes = null,
       anonymized_at = now(),
       cancel_token = replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', ''),
-      -- A removed customer cannot keep a future appointment.
       status = case when status = 'confirmed' and starts_at > now() then 'cancelled' else status end
   where id = any (p_ids)
     and anonymized_at is null;
@@ -30,7 +24,6 @@ begin
 end;
 $$;
 
--- Daily job: anonymize bookings older than settings.data_retention_months.
 create function public.anonymize_old_bookings()
 returns integer
 language sql
@@ -51,8 +44,6 @@ as $$
   );
 $$;
 
--- Called from the admin panel: removes the customer of one booking everywhere, i.e. every
--- booking made with the same phone number (or just this booking when it has no phone).
 create function public.delete_customer(p_booking_id uuid)
 returns integer
 language plpgsql

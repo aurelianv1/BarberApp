@@ -43,7 +43,6 @@ const Body = z.object({
       return phone;
     }),
   consent: z.literal(true),
-  // Honeypot: a field hidden from people. Bots that fill every input get rejected.
   website: z.string().max(0).optional(),
 });
 
@@ -55,7 +54,6 @@ function newCancelToken(): string {
     .replaceAll('=', '');
 }
 
-// POST /create-booking { service_id, starts_at, customer_name, customer_phone, consent }
 serve(
   { method: 'POST', rateLimit: { name: 'create-booking', max: 10, windowSeconds: 60 } },
   async ({ req, db }) => {
@@ -80,7 +78,6 @@ serve(
       throw new ApiError(429, 'too_many_bookings', 'Too many active bookings for this phone');
     }
 
-    // Never trust the client: availability is recomputed here from the database.
     const localDate = localDateOf(startsAt, settings.timezone);
     if (!(await slotIsFree(db, settings, service, staffId, startsAt, now, localDate))) {
       throw new ApiError(409, 'slot_taken', 'This time is no longer available');
@@ -103,7 +100,6 @@ serve(
       .single();
 
     if (inserted.error) {
-      // Someone else took the slot between the check above and the insert.
       if (inserted.error.code === EXCLUSION_VIOLATION) {
         throw new ApiError(409, 'slot_taken', 'This time was just taken');
       }

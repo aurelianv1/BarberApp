@@ -1,5 +1,3 @@
-/** Client for the public booking API (Supabase Edge Functions). */
-
 const BASE_URL = `${process.env.EXPO_PUBLIC_SUPABASE_URL ?? ''}/functions/v1`;
 
 export type ApiErrorCode =
@@ -73,7 +71,6 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   try {
     body = await response.json();
   } catch {
-    // Non-JSON body (gateway error page): handled below as an internal error.
   }
 
   if (!response.ok || body === null) {

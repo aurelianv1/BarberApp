@@ -32,7 +32,6 @@ import {
 
 const t = texts.admin.settings;
 
-/** Numeric rules: field, label and allowed range (matching the database checks). */
 const RULES = [
   { key: 'slot_step_min', label: t.slotStep, min: 5, max: 120 },
   { key: 'min_notice_min', label: t.minNotice, min: 0, max: 10080 },
@@ -180,7 +179,6 @@ function SettingsForm({ settings, onSaved }: { settings: Settings; onSaved: () =
   );
 }
 
-/** Turns push notifications for new and cancelled bookings on or off for this device. */
 function PushSection() {
   const support = pushSupport();
   const [state, setState] = useState<'unknown' | 'off' | 'on' | 'working' | 'declined' | 'error'>(

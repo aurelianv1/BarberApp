@@ -60,9 +60,9 @@ describe('weekOf', () => {
       '2026-11-21',
       '2026-11-22',
     ];
-    expect(weekOf('2026-11-16')).toEqual(week); // Monday
-    expect(weekOf('2026-11-18')).toEqual(week); // Wednesday
-    expect(weekOf('2026-11-22')).toEqual(week); // Sunday
+    expect(weekOf('2026-11-16')).toEqual(week);
+    expect(weekOf('2026-11-18')).toEqual(week);
+    expect(weekOf('2026-11-22')).toEqual(week);
   });
 
   it('crosses month and year ends', () => {
@@ -86,7 +86,7 @@ describe('normalizeTime', () => {
 });
 
 describe('checkInterval', () => {
-  const morning = { start: '09:00:00', end: '13:00:00' }; // as stored by Postgres
+  const morning = { start: '09:00:00', end: '13:00:00' };
 
   it('accepts an interval next to an existing one', () => {
     expect(checkInterval({ start: '13:00', end: '18:00' }, [morning])).toBeNull();

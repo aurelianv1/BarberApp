@@ -18,7 +18,6 @@ const Query = z.object({
     }, 'Invalid date'),
 });
 
-// GET /get-slots?service_id=&date=YYYY-MM-DD -> free start times (ISO, UTC) for that day.
 serve(
   { method: 'GET', rateLimit: { name: 'read', max: 120, windowSeconds: 60 } },
   async ({ url, db }) => {

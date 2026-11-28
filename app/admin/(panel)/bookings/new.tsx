@@ -39,7 +39,6 @@ import {
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
-/** Manual booking, for customers who call or walk in. */
 export default function NewBookingScreen() {
   const shop = useShop();
   const services = useAdminData(listServices, 'services');
@@ -98,8 +97,6 @@ function Form({
 
   const service = services.find((item) => item.id === serviceId);
 
-  // Free times for the chosen service and day, by the same rules customers get, except that
-  // the barber may book at short notice and as far ahead as needed.
   const slots = useAdminData(async () => {
     if (!service) return [];
     const { from, to } = dayRange(addDays(date, -1), addDays(date, 1), tz);
@@ -135,7 +132,6 @@ function Form({
   const cleanName = normalizeCustomerName(name);
   const cleanPhone = phone.trim() ? normalizeRoPhone(phone) : null;
   const phoneInvalid = phone.trim() !== '' && !cleanPhone;
-  // A slot picked earlier may no longer be offered after changing service or day.
   const chosen = slot && slots.data?.includes(slot) ? slot : null;
 
   const submit = async () => {

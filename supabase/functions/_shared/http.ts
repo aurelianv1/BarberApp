@@ -1,10 +1,6 @@
 import { z, type SupabaseClient } from './deps.ts';
 import { adminClient } from './db.ts';
 
-/**
- * Error codes are the API contract: the client maps them to Romanian texts.
- * `message` is English and meant for developers only.
- */
 export type ErrorCode =
   | 'method_not_allowed'
   | 'invalid_input'
@@ -34,11 +30,6 @@ const CORS_BASE = {
   Vary: 'Origin',
 };
 
-/**
- * CORS headers for a request. With the ALLOWED_ORIGINS secret set (comma-separated, e.g.
- * "https://example.ro,https://www.example.ro") only those sites may call the API from a
- * browser. Without it (local development) every origin is allowed.
- */
 export function corsHeaders(req: Request): Record<string, string> {
   const allowed = (Deno.env.get('ALLOWED_ORIGINS') ?? '')
     .split(',')
@@ -49,8 +40,6 @@ export function corsHeaders(req: Request): Record<string, string> {
   const origin = req.headers.get('origin') ?? '';
   return {
     ...CORS_BASE,
-    // A site that is not on the list gets the first allowed origin back, which its browser
-    // will refuse.
     'Access-Control-Allow-Origin': allowed.includes(origin) ? origin : allowed[0]!,
   };
 }
@@ -61,7 +50,6 @@ export function json(body: unknown, status = 200, cors: Record<string, string> =
     headers: {
       ...cors,
       'Content-Type': 'application/json; charset=utf-8',
-      // Availability and booking data must never be cached.
       'Cache-Control': 'no-store',
     },
   });
@@ -78,7 +66,6 @@ export function clientIp(req: Request): string {
 }
 
 export interface RateLimit {
-  /** Bucket name; requests are counted per bucket and client IP. */
   name: string;
   max: number;
   windowSeconds: number;
@@ -100,7 +87,6 @@ export async function enforceRateLimit(
   }
 }
 
-/** Validates `value` against a Zod schema, turning failures into a 400. */
 export function parse<T extends z.ZodTypeAny>(schema: T, value: unknown): z.infer<T> {
   const result = schema.safeParse(value);
   if (!result.success) {
@@ -129,7 +115,6 @@ interface HandlerOptions {
 
 type Handler = (ctx: { req: Request; url: URL; db: SupabaseClient }) => Promise<unknown>;
 
-/** Wraps a function with CORS, method check, rate limiting and uniform error responses. */
 export function serve(options: HandlerOptions, handler: Handler): void {
   Deno.serve(async (req) => {
     const cors = corsHeaders(req);

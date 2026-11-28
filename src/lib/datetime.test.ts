@@ -21,7 +21,6 @@ describe('datetime', () => {
   });
 
   it('lists upcoming days from the shop-local today', () => {
-    // 22:30Z on the 16th is already the 17th in Bucharest.
     expect(upcomingDays(TZ, 3, new Date('2026-11-16T22:30:00Z'))).toEqual([
       '2026-11-17',
       '2026-11-18',
@@ -57,8 +56,8 @@ describe('datetime', () => {
       '2026-11-18T10:00:00.000Z',
     ];
     expect(groupSlots(slots, TZ)).toEqual({
-      morning: slots.slice(0, 2), // 09:00, 11:45
-      afternoon: slots.slice(2), // 12:00
+      morning: slots.slice(0, 2),
+      afternoon: slots.slice(2),
     });
   });
 });

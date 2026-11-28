@@ -1,14 +1,5 @@
--- Initial schema for the barbershop booking app.
--- Conventions: every table has a uuid `id` and `created_at`; all instants are timestamptz (UTC).
--- Access model: RLS is enabled everywhere. `anon` has no access at all. Admins are the
--- authenticated users listed in `admins`. Customers only go through Edge Functions, which use
--- the service_role key on the server.
-
 create extension if not exists btree_gist;
 
--- ---------------------------------------------------------------------------
--- Admins
--- ---------------------------------------------------------------------------
 create table public.admins (
   user_id uuid primary key references auth.users (id) on delete cascade,
   created_at timestamptz not null default now()
@@ -24,9 +15,6 @@ as $$
   select exists (select 1 from public.admins where user_id = (select auth.uid()));
 $$;
 
--- ---------------------------------------------------------------------------
--- Settings (single row)
--- ---------------------------------------------------------------------------
 create table public.settings (
   id uuid primary key default gen_random_uuid(),
   created_at timestamptz not null default now(),
@@ -43,9 +31,6 @@ create table public.settings (
   data_retention_months integer not null default 12 check (data_retention_months > 0)
 );
 
--- ---------------------------------------------------------------------------
--- Staff (one row in the MVP; the model already supports more)
--- ---------------------------------------------------------------------------
 create table public.staff (
   id uuid primary key default gen_random_uuid(),
   created_at timestamptz not null default now(),
@@ -53,9 +38,6 @@ create table public.staff (
   active boolean not null default true
 );
 
--- ---------------------------------------------------------------------------
--- Services
--- ---------------------------------------------------------------------------
 create table public.services (
   id uuid primary key default gen_random_uuid(),
   created_at timestamptz not null default now(),
@@ -66,11 +48,6 @@ create table public.services (
   sort_order integer not null default 0
 );
 
--- ---------------------------------------------------------------------------
--- Working hours. weekday: 0 = Sunday ... 6 = Saturday (same as JavaScript Date#getDay).
--- Several rows per day are allowed (lunch break). A day with no rows is closed.
--- Times are wall-clock times in settings.timezone.
--- ---------------------------------------------------------------------------
 create table public.working_hours (
   id uuid primary key default gen_random_uuid(),
   created_at timestamptz not null default now(),
@@ -83,9 +60,6 @@ create table public.working_hours (
 
 create index working_hours_staff_weekday_idx on public.working_hours (staff_id, weekday);
 
--- ---------------------------------------------------------------------------
--- Time off (holidays, days off)
--- ---------------------------------------------------------------------------
 create table public.time_off (
   id uuid primary key default gen_random_uuid(),
   created_at timestamptz not null default now(),
@@ -98,9 +72,6 @@ create table public.time_off (
 
 create index time_off_staff_range_idx on public.time_off (staff_id, starts_at, ends_at);
 
--- ---------------------------------------------------------------------------
--- Bookings
--- ---------------------------------------------------------------------------
 create table public.bookings (
   id uuid primary key default gen_random_uuid(),
   created_at timestamptz not null default now(),
@@ -109,7 +80,6 @@ create table public.bookings (
   starts_at timestamptz not null,
   ends_at timestamptz not null,
   customer_name text not null check (char_length(customer_name) between 1 and 80),
-  -- E.164. Null only after the row has been anonymized.
   customer_phone text check (customer_phone ~ '^\+[1-9][0-9]{7,14}$'),
   status text not null default 'confirmed'
     check (status in ('confirmed', 'cancelled', 'completed', 'no_show')),
@@ -120,8 +90,6 @@ create table public.bookings (
   anonymized_at timestamptz,
   check (ends_at > starts_at),
   check (customer_phone is not null or anonymized_at is not null),
-  -- No double bookings, guaranteed by the database. Ranges are [start, end), so
-  -- back-to-back bookings are allowed.
   constraint bookings_no_overlap
     exclude using gist (staff_id with =, tstzrange(starts_at, ends_at) with &&)
     where (status = 'confirmed')
@@ -132,10 +100,6 @@ create index bookings_phone_idx on public.bookings (customer_phone) where status
 create index bookings_reminder_idx on public.bookings (starts_at)
   where status = 'confirmed' and reminder_sent_at is null;
 
--- Writes that could collide are serialized per staff member. Without this, several
--- simultaneous inserts for the same slot wait on each other, and Postgres resolves the wait
--- as a deadlock (about one second per loser, error 40P01). With the lock, exactly one insert
--- wins and the others fail immediately with the exclusion violation (23P01).
 create function public.bookings_serialize_writes()
 returns trigger
 language plpgsql
@@ -151,9 +115,6 @@ create trigger bookings_serialize_writes
   before insert or update of staff_id, starts_at, ends_at, status on public.bookings
   for each row execute function public.bookings_serialize_writes();
 
--- ---------------------------------------------------------------------------
--- Web push subscriptions: belongs either to a booking (customer) or to an admin.
--- ---------------------------------------------------------------------------
 create table public.push_subscriptions (
   id uuid primary key default gen_random_uuid(),
   created_at timestamptz not null default now(),
@@ -167,9 +128,6 @@ create table public.push_subscriptions (
 
 create index push_subscriptions_booking_idx on public.push_subscriptions (booking_id);
 
--- ---------------------------------------------------------------------------
--- Rate limiting for Edge Functions (fixed window counters)
--- ---------------------------------------------------------------------------
 create table public.rate_limits (
   id uuid primary key default gen_random_uuid(),
   created_at timestamptz not null default now(),
@@ -179,8 +137,6 @@ create table public.rate_limits (
   unique (key, window_start)
 );
 
--- Counts one hit for `p_key` in the current window and returns true while the caller is
--- still within `p_max` hits per window.
 create function public.check_rate_limit(p_key text, p_max integer, p_window_seconds integer)
 returns boolean
 language plpgsql
@@ -201,9 +157,6 @@ begin
 end;
 $$;
 
--- ---------------------------------------------------------------------------
--- Privileges and RLS
--- ---------------------------------------------------------------------------
 alter table public.admins enable row level security;
 alter table public.settings enable row level security;
 alter table public.staff enable row level security;
@@ -227,7 +180,6 @@ grant execute on function public.is_admin() to authenticated;
 grant all on all tables in schema public to service_role;
 grant execute on all functions in schema public to service_role;
 
--- New objects must not become readable by anon by accident.
 alter default privileges in schema public revoke all on tables from anon, authenticated;
 alter default privileges in schema public revoke all on functions from public, anon, authenticated;
 
@@ -248,10 +200,6 @@ create policy bookings_admin on public.bookings
   for all to authenticated using (public.is_admin()) with check (public.is_admin());
 create policy push_subscriptions_admin on public.push_subscriptions
   for all to authenticated using (public.is_admin()) with check (public.is_admin());
--- rate_limits: no policies; only service_role (which bypasses RLS) touches it.
 
--- ---------------------------------------------------------------------------
--- Required rows: the app assumes exactly one settings row and at least one staff member.
--- ---------------------------------------------------------------------------
-insert into public.settings (shop_name, address) values ('BarberApp', 'Târgoviște'); -- TODO: phone (PLAN.md section 12)
-insert into public.staff (name) values ('Frizer'); -- TODO: real name
+insert into public.settings (shop_name, address) values ('BarberApp', 'Târgoviște');
+insert into public.staff (name) values ('Frizer');

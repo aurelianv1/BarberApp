@@ -1,13 +1,8 @@
-/** Browser side of web push: permission, service worker and subscription. */
-
 const VAPID_PUBLIC_KEY = process.env.EXPO_PUBLIC_VAPID_PUBLIC_KEY ?? '';
 
 export type PushSupport =
-  /** Can ask for permission and subscribe. */
   | 'available'
-  /** The visitor already refused; only they can undo it in browser settings. */
   | 'blocked'
-  /** iPhone/iPad in Safari: push works only after "Add to Home Screen". */
   | 'needs-install'
   | 'unsupported';
 
@@ -18,7 +13,6 @@ export interface BrowserSubscription {
 
 function isIos(): boolean {
   const ua = navigator.userAgent;
-  // iPadOS reports itself as a Mac with a touch screen.
   return /iPad|iPhone|iPod/.test(ua) || (ua.includes('Macintosh') && navigator.maxTouchPoints > 1);
 }
 
@@ -52,7 +46,6 @@ export function registerServiceWorker(): Promise<ServiceWorkerRegistration> | nu
   return navigator.serviceWorker.register('/sw.js');
 }
 
-/** The existing subscription of this browser, if it has one. Never prompts. */
 export async function currentSubscription(): Promise<BrowserSubscription | null> {
   if (pushSupport() !== 'available' || Notification.permission !== 'granted') return null;
   const registration = await navigator.serviceWorker.getRegistration();
@@ -60,10 +53,6 @@ export async function currentSubscription(): Promise<BrowserSubscription | null>
   return subscription ? toPlain(subscription) : null;
 }
 
-/**
- * Asks for permission (must be called from a tap) and subscribes.
- * Returns null when the visitor declines.
- */
 export async function subscribeToPush(): Promise<BrowserSubscription | null> {
   if ((await Notification.requestPermission()) !== 'granted') return null;
   await registerServiceWorker();

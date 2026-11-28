@@ -1,15 +1,8 @@
-/**
- * Remembers the customer's bookings in this browser (localStorage), so that coming back to
- * the site shows them without the original link. Only the secret link token and the start
- * time are stored; details are always fetched fresh.
- */
-
 export interface SavedBooking {
   token: string;
   startsAt: string;
 }
 
-/** Minimal storage surface, so the logic can be tested without a browser. */
 export interface KeyValueStore {
   getItem(key: string): string | null;
   setItem(key: string, value: string): void;
@@ -17,14 +10,13 @@ export interface KeyValueStore {
 
 const KEY = 'barberapp.bookings.v1';
 const MAX_SAVED = 5;
-/** Keep a booking visible for a short while after it started. */
 const GRACE_MS = 2 * 60 * 60 * 1000;
 
 function browserStore(): KeyValueStore | null {
   try {
     return typeof localStorage === 'undefined' ? null : localStorage;
   } catch {
-    return null; // storage blocked (private mode, strict settings)
+    return null;
   }
 }
 
@@ -48,11 +40,9 @@ function write(store: KeyValueStore | null, bookings: SavedBooking[]): void {
   try {
     store?.setItem(KEY, JSON.stringify(bookings));
   } catch {
-    // Storage full or blocked: remembering the booking is a convenience, not a requirement.
   }
 }
 
-/** Upcoming saved bookings, soonest first. Past ones are dropped. */
 export function listSavedBookings(now = new Date(), store = browserStore()): SavedBooking[] {
   const all = read(store);
   const upcoming = all

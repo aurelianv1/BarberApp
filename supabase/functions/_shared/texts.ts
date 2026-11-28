@@ -1,18 +1,10 @@
-/**
- * Romanian texts sent from the server (push notifications). Pure module.
- * Client UI texts live in src/texts/ro.ts.
- */
-
 export interface PushMessage {
   title: string;
   body: string;
-  /** Path opened when the notification is tapped. */
   url: string;
-  /** Notifications with the same tag replace each other. */
   tag: string;
 }
 
-/** "marți, 17 noiembrie" */
 function day(instant: string, timezone: string): string {
   return new Intl.DateTimeFormat('ro-RO', {
     timeZone: timezone,
@@ -22,7 +14,6 @@ function day(instant: string, timezone: string): string {
   }).format(new Date(instant));
 }
 
-/** "09:45" */
 function time(instant: string, timezone: string): string {
   return new Intl.DateTimeFormat('ro-RO', {
     timeZone: timezone,

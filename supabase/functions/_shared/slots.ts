@@ -1,10 +1,4 @@
-/**
- * Slot calculation. Pure module: no Deno, Supabase or npm dependencies, so it runs unchanged
- * in Edge Functions and under Vitest. Time zone maths uses the built-in Intl API.
- */
-
 export interface SlotSettings {
-  /** IANA zone the shop works in, e.g. "Europe/Bucharest". */
   timezone: string;
   slotStepMin: number;
   minNoticeMin: number;
@@ -12,9 +6,7 @@ export interface SlotSettings {
 }
 
 export interface WorkingInterval {
-  /** 0 = Sunday ... 6 = Saturday. */
   weekday: number;
-  /** Wall-clock time in the shop's zone, "HH:MM" or "HH:MM:SS". */
   startTime: string;
   endTime: string;
 }
@@ -31,7 +23,6 @@ export interface ExistingBooking extends TimeRange {
 export interface SlotInput {
   settings: SlotSettings;
   durationMin: number;
-  /** Calendar day in the shop's zone, "YYYY-MM-DD". */
   date: string;
   workingHours: WorkingInterval[];
   timeOff: TimeRange[];
@@ -95,7 +86,6 @@ function formatterFor(timezone: string): Intl.DateTimeFormat {
   return formatter;
 }
 
-/** Wall-clock fields of an instant in the given zone, expressed as a "fake UTC" timestamp. */
 function wallClockMs(instantMs: number, timezone: string): number {
   const parts: Record<string, number> = {};
   for (const part of formatterFor(timezone).formatToParts(new Date(instantMs))) {
@@ -111,16 +101,10 @@ function wallClockMs(instantMs: number, timezone: string): number {
   );
 }
 
-/** Offset of the zone from UTC at the given instant, in milliseconds (east is positive). */
 function offsetMs(instantMs: number, timezone: string): number {
   return wallClockMs(instantMs, timezone) - Math.floor(instantMs / 1000) * 1000;
 }
 
-/**
- * Converts a wall-clock date and time in `timezone` to a UTC instant (ms).
- * A time skipped by the spring DST change is shifted forward by the length of the gap; a time
- * repeated by the autumn change maps to its first occurrence.
- */
 export function zonedTimeToUtcMs(date: string, time: string, timezone: string): number {
   const { year, month, day } = parseDate(date);
   const { hour, minute } = parseTime(time);
@@ -130,17 +114,14 @@ export function zonedTimeToUtcMs(date: string, time: string, timezone: string): 
   const before = offsetMs(wall - dayMs, timezone);
   const after = offsetMs(wall + dayMs, timezone);
 
-  // Candidates use the offsets in force around that day; keep those that round-trip.
   const candidates = [wall - before, wall - after].filter(
     (candidate) => wallClockMs(candidate, timezone) === wall,
   );
   if (candidates.length > 0) return Math.min(...candidates);
 
-  // Skipped wall time (spring forward): the earlier offset shifts it forward past the gap.
   return wall - before;
 }
 
-/** Calendar day ("YYYY-MM-DD") of an instant in the given zone. */
 export function localDateOf(instant: string | Date, timezone: string): string {
   return new Date(wallClockMs(toMs(instant), timezone)).toISOString().slice(0, 10);
 }
@@ -155,13 +136,6 @@ function weekdayOf(date: string): number {
   return new Date(Date.UTC(year, month - 1, day)).getUTCDay();
 }
 
-/**
- * Free start times (ISO strings, UTC) for one service on one calendar day.
- *
- * A slot is valid when [start, start + duration) fits entirely inside one working interval,
- * overlaps no confirmed booking and no time off, starts at least `minNoticeMin` from now and
- * falls on a day at most `maxAdvanceDays` after today (both days taken in the shop's zone).
- */
 export function computeSlots(input: SlotInput): string[] {
   const { settings, durationMin, date, now } = input;
   const { timezone, slotStepMin, minNoticeMin, maxAdvanceDays } = settings;
@@ -202,7 +176,6 @@ export function computeSlots(input: SlotInput): string[] {
   return [...starts].sort((a, b) => a - b).map((start) => new Date(start).toISOString());
 }
 
-/** True when `startsAt` is one of the free slots for its own calendar day. */
 export function isSlotAvailable(input: Omit<SlotInput, 'date'>, startsAt: string | Date): boolean {
   const startMs = toMs(startsAt);
   const date = localDateOf(new Date(startMs), input.settings.timezone);

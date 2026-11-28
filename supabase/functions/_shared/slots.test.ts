@@ -9,7 +9,6 @@ import {
   type WorkingInterval,
 } from './slots.ts';
 
-// 2027-01-13 is a Wednesday. Bucharest is UTC+2 in winter, so 09:00 local = 07:00Z.
 const WEDNESDAY = '2027-01-13';
 const SUNDAY = '2027-01-17';
 
@@ -36,7 +35,6 @@ function input(overrides: Partial<SlotInput> = {}): SlotInput {
   };
 }
 
-/** Local Bucharest winter time (UTC+2) on the Wednesday, as an ISO string. */
 const at = (time: string, date = WEDNESDAY) => new Date(`${date}T${time}:00+02:00`).toISOString();
 
 describe('computeSlots', () => {
@@ -52,7 +50,7 @@ describe('computeSlots', () => {
   it('keeps the lunch break free', () => {
     const slots = computeSlots(input());
     expect(slots).toContain(at('12:30'));
-    expect(slots).not.toContain(at('12:45')); // would run into the break
+    expect(slots).not.toContain(at('12:45'));
     expect(slots).not.toContain(at('13:00'));
     expect(slots).not.toContain(at('13:45'));
     expect(slots).toContain(at('14:00'));
@@ -71,11 +69,11 @@ describe('computeSlots', () => {
         bookings: [{ startsAt: at('10:00'), endsAt: at('10:30'), status: 'confirmed' }],
       }),
     );
-    expect(slots).toContain(at('09:30')); // ends exactly when the booking starts
+    expect(slots).toContain(at('09:30'));
     expect(slots).not.toContain(at('09:45'));
     expect(slots).not.toContain(at('10:00'));
     expect(slots).not.toContain(at('10:15'));
-    expect(slots).toContain(at('10:30')); // starts exactly when the booking ends
+    expect(slots).toContain(at('10:30'));
   });
 
   it('fits a service exactly between two bookings', () => {
@@ -124,14 +122,12 @@ describe('computeSlots', () => {
   });
 
   it('respects the maximum advance window', () => {
-    const now = new Date(at('08:00', '2027-01-04')); // Monday
-    // +30 days = Wednesday 2027-02-03, +31 days = Thursday 2027-02-04
+    const now = new Date(at('08:00', '2027-01-04'));
     expect(computeSlots(input({ now, date: '2027-02-03' })).length).toBeGreaterThan(0);
     expect(computeSlots(input({ now, date: '2027-02-04' }))).toEqual([]);
   });
 
   it('returns nothing for past days, using the local calendar day', () => {
-    // 22:30Z on the 13th is already 00:30 on the 14th in Bucharest.
     const now = new Date('2027-01-13T22:30:00Z');
     expect(computeSlots(input({ now, date: WEDNESDAY }))).toEqual([]);
     expect(computeSlots(input({ now, date: '2027-01-14' })).length).toBeGreaterThan(0);
@@ -159,8 +155,6 @@ describe('computeSlots', () => {
 });
 
 describe('daylight saving time (Europe/Bucharest)', () => {
-  // 2027: clocks go forward on Sunday 28 March (03:00 -> 04:00)
-  // and back on Sunday 31 October (04:00 -> 03:00).
   const sundayOpen: WorkingInterval[] = [{ weekday: 0, startTime: '09:00', endTime: '13:00' }];
   const saturdayOpen: WorkingInterval[] = [{ weekday: 6, startTime: '09:00', endTime: '13:00' }];
 
@@ -169,8 +163,8 @@ describe('daylight saving time (Europe/Bucharest)', () => {
     const saturday = computeSlots(input({ now, date: '2027-03-27', workingHours: saturdayOpen }));
     const sunday = computeSlots(input({ now, date: '2027-03-28', workingHours: sundayOpen }));
 
-    expect(saturday[0]).toBe('2027-03-27T07:00:00.000Z'); // 09:00 EET
-    expect(sunday[0]).toBe('2027-03-28T06:00:00.000Z'); // 09:00 EEST
+    expect(saturday[0]).toBe('2027-03-27T07:00:00.000Z');
+    expect(sunday[0]).toBe('2027-03-28T06:00:00.000Z');
     expect(sunday).toHaveLength(saturday.length);
   });
 
@@ -179,8 +173,8 @@ describe('daylight saving time (Europe/Bucharest)', () => {
     const saturday = computeSlots(input({ now, date: '2027-10-30', workingHours: saturdayOpen }));
     const sunday = computeSlots(input({ now, date: '2027-10-31', workingHours: sundayOpen }));
 
-    expect(saturday[0]).toBe('2027-10-30T06:00:00.000Z'); // 09:00 EEST
-    expect(sunday[0]).toBe('2027-10-31T07:00:00.000Z'); // 09:00 EET
+    expect(saturday[0]).toBe('2027-10-30T06:00:00.000Z');
+    expect(sunday[0]).toBe('2027-10-31T07:00:00.000Z');
     expect(sunday).toHaveLength(saturday.length);
   });
 
@@ -193,7 +187,6 @@ describe('daylight saving time (Europe/Bucharest)', () => {
       maxAdvanceDays: 30,
     };
 
-    // Spring: 03:00-04:00 does not exist, so only two real hours.
     const spring = computeSlots(
       input({
         settings,
@@ -205,7 +198,6 @@ describe('daylight saving time (Europe/Bucharest)', () => {
     );
     expect(spring).toEqual(['2027-03-28T00:00:00.000Z', '2027-03-28T01:00:00.000Z']);
 
-    // Autumn: 03:00-04:00 happens twice, so four real hours.
     const autumn = computeSlots(
       input({
         settings,
